@@ -49,6 +49,8 @@ pub struct ViewportRenderer {
     grid_render_pipeline: RenderPipeline,
     render: Option<RenderType>,
     render_name: Option<String>,
+    lods: Vec<(Model, Vec<Option<Image>>)>,
+    lod_index: usize,
     camera: ViewportCamera,
     scale: u32,
 }
@@ -287,6 +289,8 @@ impl ViewportRenderer {
             grid_render_pipeline,
             render: None,
             render_name: None,
+            lods: Vec::new(),
+            lod_index: 0,
             camera,
             scale: 100,
         }
@@ -349,18 +353,21 @@ impl ViewportRenderer {
         Ok(())
     }
 
-    /// Sets the model asset to preview.
+    /// Sets a model asset to preview.
     pub fn set_preview_model(
         &mut self,
         name: String,
-        model: Model,
-        materials: Vec<Option<Image>>,
+        lods: Vec<(Model, Vec<Option<Image>>)>,
     ) -> Result<(), ViewportError> {
+        let Some((model, materials)) = lods.first() else {
+            return Err(ViewportError::Unsupported);
+        };
+
         let render_model = RenderModel::from_model(
             self.instance,
             &[Some(self.camera.uniform_bind_group_layout())],
-            &model,
-            &materials,
+            model,
+            materials,
         )?;
 
         let model_matrix = match model.up_axis {
@@ -379,16 +386,40 @@ impl ViewportRenderer {
 
         self.render = Some(RenderType::Model(render_model));
         self.render_name = Some(name);
+        self.lods = lods;
+        self.lod_index = 0;
 
         self.update_camera();
 
         Ok(())
     }
 
+    /// Switches to the next level of detail of the previewed model, keeping the camera.
+    pub fn cycle_lod(&mut self) {
+        if self.lods.len() < 2 || !matches!(self.render, Some(RenderType::Model(_))) {
+            return;
+        }
+
+        let next = (self.lod_index + 1) % self.lods.len();
+        let (model, materials) = &self.lods[next];
+
+        if let Ok(render_model) = RenderModel::from_model(
+            self.instance,
+            &[Some(self.camera.uniform_bind_group_layout())],
+            model,
+            materials,
+        ) {
+            self.render = Some(RenderType::Model(render_model));
+            self.lod_index = next;
+        }
+    }
+
     /// Clears the asset being previewed.
     pub fn clear_preview(&mut self) {
         self.render = None;
         self.render_name = None;
+        self.lods.clear();
+        self.lod_index = 0;
 
         self.camera.set_orthographic(None);
         self.update_camera();
@@ -576,7 +607,7 @@ impl ViewportRenderer {
     pub fn statistics(&self) -> Vec<(String, String)> {
         match &self.render {
             Some(RenderType::Model(model)) => {
-                vec![
+                let mut result = vec![
                     (
                         String::from("Name"),
                         self.render_name
@@ -587,7 +618,16 @@ impl ViewportRenderer {
                     (String::from("Verts"), model.vertex_count().to_string()),
                     (String::from("Tris"), model.face_count().to_string()),
                     (String::from("Bones"), model.bone_count().to_string()),
-                ]
+                ];
+
+                if self.lods.len() > 1 {
+                    result.push((
+                        String::from("LOD"),
+                        format!("{} of {}", self.lod_index + 1, self.lods.len()),
+                    ));
+                }
+
+                result
             }
             Some(RenderType::Image(image)) => {
                 vec![

@@ -64,6 +64,7 @@ pub enum ViewportAction {
     ToggleWireframe,
     ToggleShaded,
     CycleMaterial,
+    CycleLod,
     ScrollDelta(f32),
     MouseMove(Vector<f32>, Option<mouse::Button>, keyboard::Modifiers),
 }
@@ -177,6 +178,12 @@ where
                     }
                     Key::Character("n") => {
                         shell.publish((self.on_action)(CycleMaterial));
+                        shell.capture_event();
+
+                        shell.request_redraw();
+                    }
+                    Key::Character("l") => {
+                        shell.publish((self.on_action)(CycleLod));
                         shell.capture_event();
 
                         shell.request_redraw();
@@ -361,6 +368,10 @@ impl ViewportState {
             }
             CycleMaterial => {
                 self.renderer.cycle_material();
+                self.dirty = Some(Instant::now());
+            }
+            CycleLod => {
+                self.renderer.cycle_lod();
                 self.dirty = Some(Instant::now());
             }
             ScrollDelta(delta) => {

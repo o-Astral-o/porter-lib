@@ -22,6 +22,8 @@ use iced::Length;
 use iced::Task;
 use iced::Theme;
 
+use porter_model::Model;
+use porter_texture::Image;
 use porter_viewport::ViewportError;
 
 use crate::AppState;
@@ -48,6 +50,7 @@ const PREVIEW_CONTROLS: &[(&str, &str)] = &[
     ("Toggle Grid:", "[G]"),
     ("Reset View:", "[R]"),
     ("Cycle Image:", "[N]"),
+    ("Cycle LOD:", "[L]"),
 ];
 
 /// Preview component handler.
@@ -896,30 +899,8 @@ impl Preview {
 
                 self.tab = PreviewTab::Viewport;
             }
-            AssetPreview::Model(name, model, images) => {
-                self.raw_text = text_editor::Content::new();
-                self.raw_binary = None;
-                self.raw_name = String::new();
-                self.audio_player = None;
-
-                if let Err(e) = self
-                    .viewport_state
-                    .renderer_mut()
-                    .set_preview_model(name, model, images)
-                {
-                    if matches!(e, ViewportError::Unsupported) {
-                        self.unsupported = true;
-                        self.error = false;
-                    } else {
-                        self.unsupported = false;
-                        self.error = true;
-                    }
-                } else {
-                    self.unsupported = false;
-                    self.error = false;
-                }
-
-                self.tab = PreviewTab::Viewport;
+            AssetPreview::Model(name, lods) => {
+                self.show_model_preview(name, lods);
             }
             AssetPreview::Audio(name, audio) => {
                 self.raw_text = text_editor::Content::new();
@@ -955,6 +936,33 @@ impl Preview {
     }
 
     /// Occurs when we want to request a preview asset, but need to check if the previewer is open.
+    /// Shows a model, with one entry per level of detail, in the viewport.
+    fn show_model_preview(&mut self, name: String, lods: Vec<(Model, Vec<Option<Image>>)>) {
+        self.raw_text = text_editor::Content::new();
+        self.raw_binary = None;
+        self.raw_name = String::new();
+        self.audio_player = None;
+
+        if let Err(e) = self
+            .viewport_state
+            .renderer_mut()
+            .set_preview_model(name, lods)
+        {
+            if matches!(e, ViewportError::Unsupported) {
+                self.unsupported = true;
+                self.error = false;
+            } else {
+                self.unsupported = false;
+                self.error = true;
+            }
+        } else {
+            self.unsupported = false;
+            self.error = false;
+        }
+
+        self.tab = PreviewTab::Viewport;
+    }
+
     fn on_preview_request(&mut self, _: &mut AppState) -> Task<Message> {
         Task::done(Message::PreviewRequest)
     }

@@ -17,7 +17,7 @@ pub enum AssetPreview {
     /// An image asset for preview.
     Image(String, Image),
     /// A model asset for preview.
-    Model(String, Model, Vec<Option<Image>>),
+    Model(String, Vec<(Model, Vec<Option<Image>>)>),
     /// A material asset for preview.
     Material(String, Vec<(MaterialUsage, Image)>),
     /// A audio asset for preview.
