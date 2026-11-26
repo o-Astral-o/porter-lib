@@ -1,11 +1,11 @@
 /// Program author.
-pub const PORTER_AUTHOR: &str = "DTZxPorter";
+pub const PORTER_AUTHOR: &str = "Astral";
 /// Program copyright date string.
-pub const PORTER_COPYRIGHT: &str = "Copyright © 2026 DTZxPorter";
+pub const PORTER_COPYRIGHT: &str = "Copyright © 2026 Astral";
 /// Program website url.
 pub const PORTER_SITE_URL: &str = "https://dtzxporter.com";
 /// Program donate url.
-pub const PORTER_DONATE_URL: &str = "https://dtzxporter.com/donate";
+pub const PORTER_DONATE_URL: &str = "https://paypal.me/astralmodz";
 
 /// Program disclaimer.
 pub const PORTER_DISCLAIMER: &str =
@@ -15,7 +15,11 @@ pub const PORTER_THANKS: &str =
     "Thank you for using my tools, built for the community of artists and modders.";
 /// Program bugs.
 pub const PORTER_BUG_REPORT: &str =
-    "Please report all bugs or crashes to me on twitter/discord @DTZxPorter.";
+    "\
+    Please report all bugs or crashes to me on:\n\
+    Twitter: Astral_CG \n\
+    Discord: astralmods\
+    ";
 
 /// Custom scale factor message.
 pub const CUSTOM_SCALE_FACTOR_ERROR: &str =
